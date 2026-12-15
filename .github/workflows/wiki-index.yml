@@ -10,7 +10,7 @@ jobs:
       PAGES: ${{ toJSON(github.event.pages) }}
     steps:
       - run: |
-          git clone "https://x-access-token:{{ github.token }}@github.com/${{ github.repository }}.wiki.git" wiki
+          git clone "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.wiki.git" wiki
           cd wiki
           echo "## Wiki changes" >> "$GITHUB_STEP_SUMMARY"
           echo "$PAGES" | jq -r '.[] | "- " + .action + ": " + .title' >> "$GITHUB_STEP_SUMMARY"

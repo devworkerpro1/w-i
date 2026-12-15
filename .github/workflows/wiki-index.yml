@@ -1,0 +1,43 @@
+name: Wiki Index
+on:
+  gollum: 
+permissions:
+  contents: write
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    env:
+      PAGES: ${{ toJSON(github.event.pages) }}
+    steps:
+      - run: |
+          git clone "https://x-access-token:{{ github.token }}@github.com/${{ github.repository }}.wiki.git" wiki
+          cd wiki
+          echo "## Wiki changes" >> "$GITHUB_STEP_SUMMARY"
+          echo "$PAGES" | jq -r '.[] | "- " + .action + ": " + .title' >> "$GITHUB_STEP_SUMMARY"
+          for f in *.md; do
+            grep -o '\[\[[^]]*\]\]' "$f" | tr -d '[]' | while read -r t; do
+              [ -f "${t// /-}.md ] || echo "$f -> $t"
+            done
+          done > ../broken.txt
+          echo "**Pages**" > _Sidebar.md
+          echo >> _Sidebar.md
+          for f in $(ls *.md | grep -v '^_'); do
+            n="${f%.md}"
+            echo "- [[${n//-/ }]]" >> _Sidebar.md
+          done
+          git config user.name "wiki-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add _Sidebar.md
+          if git diff --cached --quiet; then
+            echo "Sidebar unchanged" >> "$GITHUB_STEP_SUMMARY"
+          else
+            git commit -m "Update sidebar"
+            git push
+            echo "Sidebar updated" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -s ../broken.txt ]; then
+            echo "Broken links:" >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/- /' ../broken.txt >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+            

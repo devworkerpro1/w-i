@@ -16,7 +16,7 @@ jobs:
           echo "$PAGES" | jq -r '.[] | "- " + .action + ": " + .title' >> "$GITHUB_STEP_SUMMARY"
           for f in *.md; do
             grep -o '\[\[[^]]*\]\]' "$f" | tr -d '[]' | while read -r t; do
-              [ -f "${t// /-}.md ] || echo "$f -> $t"
+              [ -f "${t// /-}.md" ] || echo "$f -> $t"
             done
           done > ../broken.txt
           echo "**Pages**" > _Sidebar.md
